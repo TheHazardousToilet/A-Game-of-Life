@@ -9,20 +9,35 @@ cell_offset_x = 0
 cell_offset_y = 0
 scale = 1
 
-width = int(input("input width please: "))
-height = int(input("input height please: "))
-choice = input("random or blank: ")
+while True:
+    width = input("input width please: ")
+    height = input("input height please: ")
 
-if choice.lower() == "random":
-    life_grid = np.random.randint(
-        0, 
-        2, 
-        (width, height), 
-        dtype=np.uint8
-    )
+    try:
+        width, height = int(width), int(height)
+    except ValueError:
+        print("Please re-type your values\n")
+    else:
+        break
 
-elif choice.lower() == "blank":
-    life_grid = np.zeros((width, height), np.uint8)
+while True:
+    choice = input("\nrandom or blank: ")
+
+    if choice.lower() == "random":
+        life_grid = np.random.randint(
+            0, 
+            2, 
+            (width, height), 
+            dtype=np.uint8
+        )
+        break
+
+    elif choice.lower() == "blank":
+        life_grid = np.zeros((width, height), np.uint8)
+        break
+
+    else:
+        print("Please put in an excepted value")
 
 bipole = np.array([
     [1, 1, 0, 1, 1],
@@ -80,10 +95,19 @@ def grid_update(grid, mut_grid):
 screen = py.display.set_mode((1920, 1080))
 py.display.set_caption("My Pygame Window")
 
+def draw_bordered_rect(surface, fill_color, empty_color, cell_value, border_color, rect, border_width=1, radius=0):
+    if cell_value >= 1:
+        py.draw.rect(surface, fill_color, rect)
+
+    elif cell_value == 0:
+        py.draw.rect(surface, empty_color, rect)
+
+    py.draw.rect(surface, border_color, rect, border_width, border_radius=radius)
+
+
 # 3. Main game loop
 clock = py.time.Clock()
-running = True
-paused = True
+running = paused = True
 new_life_grid = life_grid
 
 while running:
@@ -91,33 +115,27 @@ while running:
         if event.type == py.QUIT:
             running = False
 
+        if event.type == py.KEYDOWN:
+            if event.key ==  py.K_SPACE:
+                paused = not paused
+
         if event.type == py.MOUSEMOTION or event.type == py.MOUSEBUTTONDOWN:
-            if py.mouse.get_pressed()[0]:
-                mouse_x, mouse_y = py.mouse.get_pos()
 
-                grid_x = mouse_x // (cell_size * scale) + (cell_offset_x // cell_size)
-                grid_y = mouse_y // (cell_size * scale) + (cell_offset_y // cell_size)
+            mouse_x, mouse_y = py.mouse.get_pos()
 
-                in_bounds = (
-                    0 <= grid_x < new_life_grid.shape[0]
-                    and 0 <= grid_y < new_life_grid.shape[1]
-                )
-                
-                if in_bounds:
-                    new_life_grid[int(grid_x), int(grid_y)] = 1       
+            grid_x = int((mouse_x + cell_offset_x) // (cell_size * scale))
+            grid_y = int((mouse_y + cell_offset_y) // (cell_size * scale))
 
-            if py.mouse.get_pressed()[2]:
-                mouse_x, mouse_y = py.mouse.get_pos()
+            in_bounds = (
+                0 <= grid_x < new_life_grid.shape[0]
+                and 0 <= grid_y < new_life_grid.shape[1]
+            )
 
-                grid_x = mouse_x // (cell_size * scale) + (cell_offset_x // cell_size)
-                grid_y = mouse_y // (cell_size * scale) + (cell_offset_y // cell_size)
-                
-                in_bounds = (
-                    0 <= grid_x < new_life_grid.shape[0]
-                    and 0 <= grid_y < new_life_grid.shape[1]
-                )
-                
-                if in_bounds:
+            if in_bounds:
+                if py.mouse.get_pressed()[0]:
+                    new_life_grid[int(grid_x), int(grid_y)] = 1
+
+                if py.mouse.get_pressed()[2]:
                     new_life_grid[int(grid_x), int(grid_y)] = 0
 
         if event.type == py.MOUSEWHEEL:
@@ -136,20 +154,21 @@ while running:
         cell_offset_y -= 25
     if keys[py.K_s]: 
         cell_offset_y += 25
-    if keys[py.K_SPACE]:
-        paused = not paused
 
     screen.fill((0, 0, 0))
 
     for x in range(width):
         for y in range(height):
-            if life_grid[x,y] == 1:
-                py.draw.rect(screen, 
-                            (255,255,255), 
-                            (x*(cell_size * scale) - cell_offset_x, 
-                            y*(cell_size * scale) - cell_offset_y, 
-                            (cell_size * scale), 
-                            (cell_size * scale)))
+            draw_bordered_rect(screen, 
+                               (255,255,255), 
+                               (0,0,0), 
+                               life_grid[x,y],
+                               (0,0,255),
+                               (x*(cell_size * scale) - cell_offset_x, 
+                                y*(cell_size * scale) - cell_offset_y, 
+                                (cell_size * scale), 
+                                (cell_size * scale)),
+                                )
 
     if not paused:
         new_life_grid, new_mut_grid = grid_update(life_grid, mutation_grid)
